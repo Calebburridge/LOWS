@@ -63,7 +63,7 @@ export function apsCsv(aps: ApRecord[], floors: FloorRecord[]): string {
   const header = ['name', 'status', 'vendor', 'model', 'mac', 'bssids', 'serial', 'firmware', 'ip', 'floor', 'x_px', 'y_px', 'mount_height_m', 'mount_type', 'switch', 'port', 'poe', 'install_date', 'radios', 'asset_tag', 'notes'];
   const rows = aps
     .filter((a) => !a.deleted)
-    .map((a) => [a.name, a.status, a.vendor, a.model, a.mac, (a.bssids ?? []).join(' '), a.serial, a.firmware, a.ip, a.floorId ? F.get(a.floorId)?.name : '', round(a.x), round(a.y), a.mountHeightM, a.mountType, a.switchName, a.switchPort, a.poe, a.installDate, (a.radios ?? []).map((r) => `${r.band}GHz ch${r.channel ?? '?'}/${r.widthMHz ?? '?'}MHz ${r.txPowerDbm ?? '?'}dBm${r.enabled === false ? ' (off)' : ''}`).join(' | '), a.assetTag, a.notes]);
+    .map((a) => [a.name, a.status, a.vendor, a.model, a.mac, (a.bssids ?? []).join(' '), a.serial, a.firmware, a.ip, a.floorId ? F.get(a.floorId)?.name : '', round(a.x), round(a.y), a.mountHeightM, a.mountType, a.switchName, a.switchPort, a.poe, a.installDate, (a.radios ?? []).map((r) => `${r.band}GHz ch${r.channel ?? '?'}/${r.widthMHz ?? '?'}MHz ${r.txPowerDbm ?? '?'}dBm${r.utilizationPct != null ? ` util ${r.utilizationPct}%` : ''}${r.noiseDbm != null ? ` noise ${r.noiseDbm}dBm` : ''}${r.enabled === false ? ' (off)' : ''}`).join(' | '), a.assetTag, a.notes]);
   return toCsv(header, rows);
 }
 
