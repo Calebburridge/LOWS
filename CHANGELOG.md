@@ -7,6 +7,7 @@ All notable changes to LOWS are documented here. The format follows [Keep a Chan
 ### Fixed
 
 - Windows: saving no longer reports an error when antivirus or the search indexer briefly locks a project file during journal compaction. The rename is retried, and compaction can never fail a save (the data was already written).
+- Windows: `npm run desktop` and `npm run mobile` failed with `Unable to resolve "@lows/core"` when the terminal's path used a lowercase drive letter (`c:\dev\LOWS`). Expo now starts from a normalized path.
 - Desktop tests: the LAN server test uses an OS-assigned free port, so it no longer fails when a random port is taken on CI.
 
 ## [0.1.0] — 2026-12-08
