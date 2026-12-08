@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import {
+  type WlanStatusInfo,
   accuracyRadiusPx,
   fitGeoref,
   geoToPx,
@@ -205,7 +206,7 @@ export function SurveyMode({ d }: { d: FloorData }) {
       {d.surveys.length > 1 ? <Segmented small value={survey?.id ?? ''} options={d.surveys.map((s) => ({ value: s.id, label: s.name }))} onChange={(v) => nav({ surveyId: v })} /> : null}
 
       {src === 'desktop' ? (
-        <Notice kind="success" icon="wifi">Windows Wi-Fi scanner active — each point records real RSSI for every BSSID in range.</Notice>
+        <WlanStatusNotice />
       ) : src === 'paired' ? (
         <Notice kind="success" icon="laptop">{`Paired with ${prefs.pairing?.hostName ?? 'laptop'} — it records RSSI for each point you place.`}</Notice>
       ) : (
@@ -325,5 +326,42 @@ function NewSurveySheet({ visible, onClose, floorId }: { visible: boolean; onClo
       <Field label="Name" value={name} onChangeText={setName} placeholder="2nd floor validation" autoFocus />
       <Field label="Tag (optional)" value={tag} onChangeText={setTag} placeholder="Before / After / Troubleshooting" />
     </Sheet>
+  );
+}
+
+/** Windows: live Wi-Fi scanner status with one-click fixes (e.g. 24H2 location consent). */
+function WlanStatusNotice() {
+  const [st, setSt] = useState<WlanStatusInfo | null>(null);
+  const [busy, setBusy] = useState(false);
+  const check = async () => {
+    const d = desktop();
+    if (!d) return;
+    setBusy(true);
+    try {
+      setSt(await d.wlan.status());
+    } catch (e) {
+      setSt({ status: 'error', message: (e as Error).message, adapters: [], method: 'none' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    void check();
+  }, []);
+  if (!st) return <Notice kind="info" icon="wifi">Checking the Wi-Fi adapter…</Notice>;
+  if (st.status === 'ok')
+    return (
+      <Notice kind="success" icon="wifi">
+        {`Wi-Fi scanner active (${st.method === 'native' ? 'Native Wifi API' : 'netsh, approximate dBm'}) — each point records real RSSI for every BSSID in range.`}
+      </Notice>
+    );
+  return (
+    <View style={{ gap: 6 }}>
+      <Notice kind="warning" icon="wifi-off">{st.message}</Notice>
+      <Row wrap>
+        {st.status === 'location-denied' ? <Button small kind="primary" icon="map-marker-check" title="Open Location settings" onPress={() => void desktop()?.wlan.openLocationSettings()} /> : null}
+        <Button small icon="refresh" title="Scan again" busy={busy} onPress={() => void check()} />
+      </Row>
+    </View>
   );
 }
