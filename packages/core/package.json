@@ -1,0 +1,25 @@
+{
+  "name": "@lows/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LOWS shared core: data model, RF math, heatmap interpolation, analysis, reports, sync",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "sample": "tsx scripts/build-sample.ts"
+  },
+  "dependencies": {
+    "qrcode-generator": "^1.4.4",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.0"
+  }
+}
