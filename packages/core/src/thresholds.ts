@@ -19,12 +19,14 @@ export const DEFAULT_HEATMAP: HeatmapSettings = {
   idwPower: 2,
   neighbors: 10,
   cellSizeM: 0.5,
-  opacity: 0.62,
+  opacity: 0.66,
   palette: 'standard',
   showPoints: true,
   overlapThresholdDbm: -82,
   secondaryTargetDbm: -67,
   snrTargetDb: 25,
+  clipToSurveyArea: true,
+  clipBufferM: 2,
 };
 
 export const DEFAULT_TESTS: ActiveTestSettings = {
@@ -108,7 +110,7 @@ export function rgbToHex([r, g, b]: RGB): string {
 }
 
 /** Light green (great) → dark red (bad). */
-const STANDARD: string[] = ['#A6EBA0', '#4CC35A', '#D8D83A', '#F39A2B', '#D83A2E', '#7A1010'];
+const STANDARD: string[] = ['#86E07A', '#2FAE4A', '#E2D234', '#F08A2C', '#D4362C', '#6E0E0E'];
 /** Colorblind-safe (viridis family, reversed: bright = great, dark = bad). */
 const COLORBLIND: string[] = ['#FDE725', '#7AD151', '#22A884', '#2A788E', '#414487', '#440154'];
 

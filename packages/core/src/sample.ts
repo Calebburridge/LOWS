@@ -93,6 +93,12 @@ const WALL_STYLE: Record<WallMaterial, { t: number; c: [number, number, number] 
 };
 
 export function drawSamplePlan(): { width: number; height: number; png: Uint8Array } {
+  const data = drawSamplePlanRaster();
+  return { width: W_M * PX_PER_M, height: H_M * PX_PER_M, png: encodePng(W_M * PX_PER_M, H_M * PX_PER_M, data) };
+}
+
+/** Raw RGBA of the sample plan (used by the README preview generator). */
+export function drawSamplePlanRaster(): Uint8ClampedArray {
   const width = W_M * PX_PER_M;
   const height = H_M * PX_PER_M;
   const r = new Raster(width, height, [252, 252, 250]);
@@ -118,7 +124,7 @@ export function drawSamplePlan(): { width: number; height: number; png: Uint8Arr
   // scale bar 10 m bottom-left
   r.fillRect(P(3), P(37), P(13), P(37) + 4, [30, 30, 30]);
   r.text('10 M', P(13) + 8, P(37) - 5, 2, [30, 30, 30]);
-  return { width, height, png: encodePng(width, height, r.data) };
+  return r.data;
 }
 
 interface ApSpec {
@@ -232,8 +238,8 @@ export function buildSampleProject(opts: SampleOptions): LowsFile {
       poe: '802.3at (30 W)',
       installDate: a.status === 'planned' ? undefined : '2022-06-15',
       radios: [
-        { band: '2.4', channel: a.ch24, widthMHz: 20, txPowerDbm: 14, enabled: true },
-        { band: '5', channel: a.ch5, widthMHz: 40, txPowerDbm: 18, enabled: true },
+        { band: '2.4', channel: a.ch24, widthMHz: 20, txPowerDbm: 6, enabled: true },
+        { band: '5', channel: a.ch5, widthMHz: 40, txPowerDbm: 12, enabled: true },
       ],
     }),
   );
@@ -270,7 +276,7 @@ export function buildSampleProject(opts: SampleOptions): LowsFile {
   // --- simulated survey
   const wallsPx = walls;
   const mpp = 1 / PX_PER_M;
-  const simFor = (spec: ApSpec, band: Band): SimAp => ({ id: spec.name, name: spec.name, x: spec.x * PX_PER_M, y: spec.y * PX_PER_M, band, txPowerDbm: band === '2.4' ? 14 : 18, antennaGainDbi: band === '2.4' ? 3 : 5, channel: band === '2.4' ? spec.ch24 : spec.ch5 });
+  const simFor = (spec: ApSpec, band: Band): SimAp => ({ id: spec.name, name: spec.name, x: spec.x * PX_PER_M, y: spec.y * PX_PER_M, band, txPowerDbm: band === '2.4' ? 6 : 12, antennaGainDbi: band === '2.4' ? 3 : 5, channel: band === '2.4' ? spec.ch24 : spec.ch5 });
   const neighbor: { sim: SimAp; bssid: string; ssid: string; sec: Security }[] = [
     { sim: { id: 'nb24', name: 'nb', x: -4 * PX_PER_M, y: 10 * PX_PER_M, band: '2.4', txPowerDbm: 20, antennaGainDbi: 3, channel: 6 }, bssid: '9c:53:22:7e:11:40', ssid: 'Suite200-WiFi', sec: 'wpa2-personal' },
     { sim: { id: 'nb5', name: 'nb', x: -4 * PX_PER_M, y: 10 * PX_PER_M, band: '5', txPowerDbm: 20, antennaGainDbi: 5, channel: 36 }, bssid: '9c:53:22:7e:11:48', ssid: 'Suite200-WiFi', sec: 'wpa2-personal' },

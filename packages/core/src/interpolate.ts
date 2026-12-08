@@ -151,9 +151,23 @@ export function sampleGrid(g: Grid, x: number, y: number): number {
   const v01 = g.values[r1 * g.cols + c0]!;
   const v11 = g.values[r1 * g.cols + c1]!;
   if (Number.isNaN(v00) || Number.isNaN(v10) || Number.isNaN(v01) || Number.isNaN(v11)) {
+    // weighted average of the valid corners; NaN only if the nearest corner itself is empty
     const nearestC = fx < 0.5 ? c0 : c1;
     const nearestR = fy < 0.5 ? r0 : r1;
-    return g.values[nearestR * g.cols + nearestC]!;
+    if (Number.isNaN(g.values[nearestR * g.cols + nearestC]!)) return NaN;
+    let sw = 0;
+    let sv = 0;
+    const acc = (v: number, w: number) => {
+      if (!Number.isNaN(v) && w > 0) {
+        sw += w;
+        sv += v * w;
+      }
+    };
+    acc(v00, (1 - fx) * (1 - fy));
+    acc(v10, fx * (1 - fy));
+    acc(v01, (1 - fx) * fy);
+    acc(v11, fx * fy);
+    return sw > 0 ? sv / sw : g.values[nearestR * g.cols + nearestC]!;
   }
   return v00 * (1 - fx) * (1 - fy) + v10 * fx * (1 - fy) + v01 * (1 - fx) * fy + v11 * fx * fy;
 }
@@ -168,4 +182,67 @@ export function diffGrids(a: Grid, b: Grid): Grid {
     nearest[i] = Math.max(a.nearest[i]!, b.nearest[i]!);
   }
   return { ...a, values, nearest };
+}
+
+// ---------------------------------------------------------------------------
+// Survey-area clipping: cells farther than `bufferPx` outside the convex hull
+// of the measurement points are left empty, so color never spills outside the
+// area that was actually walked (e.g. past exterior walls).
+
+export function convexHull(pts: { x: number; y: number }[]): { x: number; y: number }[] {
+  const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (p.length < 3) return p;
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower: { x: number; y: number }[] = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper: { x: number; y: number }[] = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i]!;
+    while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  lower.pop();
+  upper.pop();
+  return lower.concat(upper);
+}
+
+/** Distance from p to polygon (0 if inside). Polygon must be convex & CCW/CW consistently. */
+export function distanceToHull(p: { x: number; y: number }, hull: { x: number; y: number }[]): number {
+  if (hull.length === 0) return Infinity;
+  if (hull.length === 1) return Math.hypot(p.x - hull[0]!.x, p.y - hull[0]!.y);
+  let inside = hull.length >= 3;
+  let sign = 0;
+  let best = Infinity;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i]!;
+    const b = hull[(i + 1) % hull.length]!;
+    const c = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    if (c !== 0) {
+      const s = Math.sign(c);
+      if (sign === 0) sign = s;
+      else if (s !== sign) inside = false;
+    }
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+    best = Math.min(best, Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy)));
+  }
+  return inside ? 0 : best;
+}
+
+export function clipGridToHull(g: Grid, pts: { x: number; y: number }[], bufferPx: number): Grid {
+  if (pts.length < 3) return g;
+  const hull = convexHull(pts);
+  const values = new Float32Array(g.values);
+  for (let r = 0; r < g.rows; r++)
+    for (let c = 0; c < g.cols; c++) {
+      const i = r * g.cols + c;
+      if (Number.isNaN(values[i]!)) continue;
+      if (distanceToHull({ x: (c + 0.5) * g.cellPx, y: (r + 0.5) * g.cellPx }, hull) > bufferPx) values[i] = NaN;
+    }
+  return { ...g, values };
 }

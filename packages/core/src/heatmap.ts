@@ -1,6 +1,6 @@
 import type { ApRecord, FloorRecord, PointRecord, ProjectSettings } from './model';
 import { colorScaleFor, diffScale, metricDef, pointValues, type ColorScale, type MetricFilter, type MetricId, type PointValue } from './metrics';
-import { diffGrids, interpolateGrid, makeGridSpec, sampleGrid, type Grid } from './interpolate';
+import { clipGridToHull, convexHull, distanceToHull, diffGrids, interpolateGrid, makeGridSpec, sampleGrid, type Grid } from './interpolate';
 import { colorAt, gradeRssi, type SignalGrade } from './thresholds';
 import { pngDataUri } from './png';
 
@@ -65,13 +65,15 @@ export function computeHeatmap(input: HeatmapInput): HeatmapResult {
   else if (values.length < 3) warnings.push(`Only ${values.length} point(s) with data — color is shown just around them. Add more points for a meaningful map.`);
 
   const spec = makeGridSpec(plan.width, plan.height, settings.heatmap.cellSizeM / mpp);
-  const grid = interpolateGrid(values, spec, {
+  let grid = interpolateGrid(values, spec, {
     maxDistancePx: settings.heatmap.maxDistanceM / mpp,
     power: settings.heatmap.idwPower,
     neighbors: settings.heatmap.neighbors,
   });
+  if (settings.heatmap.clipToSurveyArea !== false) grid = clipGridToHull(grid, values, (settings.heatmap.clipBufferM ?? 2) / mpp);
   const scale = colorScaleFor(metric, settings.thresholds, settings.heatmap.palette, settings.heatmap.snrTargetDb);
-  const img = values.length ? renderGrid(grid, scale, settings.heatmap.maxDistanceM / mpp, input.maxImagePx ?? 480) : null;
+  const clip = settings.heatmap.clipToSurveyArea !== false && values.length >= 3 ? { hull: convexHull(values), bufferPx: (settings.heatmap.clipBufferM ?? 2) / mpp } : undefined;
+  const img = values.length ? renderGrid(grid, scale, settings.heatmap.maxDistanceM / mpp, input.maxImagePx ?? 480, clip) : null;
   const stats = gridStats(grid, mpp, metric, settings, values.length);
   return {
     metric,
@@ -130,7 +132,13 @@ export function computeComparison(
  * cutoff and cells without data are fully transparent. Alpha fades over the
  * last 20 % of the max distance so the coverage boundary reads as "uncertain".
  */
-export function renderGrid(g: Grid, scale: ColorScale, maxDistPx: number, maxImagePx: number): { width: number; height: number; rgba: Uint8ClampedArray } {
+export function renderGrid(
+  g: Grid,
+  scale: ColorScale,
+  maxDistPx: number,
+  maxImagePx: number,
+  clip?: { hull: { x: number; y: number }[]; bufferPx: number },
+): { width: number; height: number; rgba: Uint8ClampedArray } {
   const aspect = g.planWidth / g.planHeight;
   const width = Math.max(1, Math.round(aspect >= 1 ? maxImagePx : maxImagePx * aspect));
   const height = Math.max(1, Math.round(aspect >= 1 ? maxImagePx / aspect : maxImagePx));
@@ -144,15 +152,21 @@ export function renderGrid(g: Grid, scale: ColorScale, maxDistPx: number, maxIma
       const py = (y + 0.5) * sy;
       const v = sampleGrid(g, px, py);
       if (Number.isNaN(v)) continue;
+      let clipAlpha = 1;
+      if (clip) {
+        const d = distanceToHull({ x: px, y: py }, clip.hull);
+        if (d > clip.bufferPx) continue;
+        if (d > clip.bufferPx * 0.5) clipAlpha = 1 - (d - clip.bufferPx * 0.5) / (clip.bufferPx * 0.5);
+      }
       if (scale.cutoff != null && (scale.higherIsBetter ? v < scale.cutoff : v > scale.cutoff)) continue;
       const col = colorAt(v, scale.stops, scale.higherIsBetter);
       let a = 255;
       if (Number.isFinite(maxDistPx)) {
-        const c = Math.min(g.cols - 1, Math.floor(px / g.cellPx));
-        const r = Math.min(g.rows - 1, Math.floor(py / g.cellPx));
-        const d = g.nearest[r * g.cols + c]!;
+        const d = sampleNearest(g, px, py);
+        if (d >= maxDistPx) continue;
         if (d > fadeStart) a = Math.max(0, Math.round(255 * (1 - (d - fadeStart) / (maxDistPx - fadeStart))));
       }
+      a = Math.round(a * clipAlpha);
       const o = (y * width + x) * 4;
       rgba[o] = col[0];
       rgba[o + 1] = col[1];
@@ -194,4 +208,18 @@ function gridStats(g: Grid, mpp: number, metric: MetricId, settings: ProjectSett
     }
   }
   return stats;
+}
+
+/** Bilinear sample of the nearest-measurement distance field (always finite inside the plan). */
+function sampleNearest(g: Grid, x: number, y: number): number {
+  const gx = Math.max(0, Math.min(g.cols - 1, x / g.cellPx - 0.5));
+  const gy = Math.max(0, Math.min(g.rows - 1, y / g.cellPx - 0.5));
+  const c0 = Math.floor(gx);
+  const r0 = Math.floor(gy);
+  const c1 = Math.min(g.cols - 1, c0 + 1);
+  const r1 = Math.min(g.rows - 1, r0 + 1);
+  const fx = gx - c0;
+  const fy = gy - r0;
+  const n = g.nearest;
+  return n[r0 * g.cols + c0]! * (1 - fx) * (1 - fy) + n[r0 * g.cols + c1]! * fx * (1 - fy) + n[r1 * g.cols + c0]! * (1 - fx) * fy + n[r1 * g.cols + c1]! * fx * fy;
 }

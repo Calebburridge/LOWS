@@ -97,6 +97,9 @@ export interface HeatmapSettings {
   secondaryTargetDbm: number;
   /** Minimum SNR target (dB) */
   snrTargetDb: number;
+  /** Clip color to the convex hull of the measured points (+ buffer) */
+  clipToSurveyArea?: boolean;
+  clipBufferM?: number;
 }
 
 export interface ActiveTestSettings {
