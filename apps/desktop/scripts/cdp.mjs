@@ -39,6 +39,12 @@ if (cmd === 'eval') {
   const r = await call('Page.captureScreenshot', { format: 'png' });
   writeFileSync(process.argv[4], Buffer.from(r.result.data, 'base64'));
   console.log('saved', process.argv[4]);
+} else if (cmd === 'type') {
+  await call('Input.insertText', { text: arg });
+  console.log('typed');
+} else if (cmd === 'key') {
+  for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: arg, code: arg, windowsVirtualKeyCode: arg === 'Enter' ? 13 : 0 });
+  console.log('key', arg);
 } else if (cmd === 'shot') {
   const r = await call('Page.captureScreenshot', { format: 'png' });
   writeFileSync(arg, Buffer.from(r.result.data, 'base64'));
