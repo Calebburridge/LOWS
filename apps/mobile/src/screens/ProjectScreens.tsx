@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import {
+  analyzeApInventory,
   analyzeFloor,
   CHANNEL_PLAN_FIELDS,
   coerceField,
@@ -18,6 +19,7 @@ import { nav, useNav } from '../state/nav';
 import { Badge, Button, Card, Empty, Field, H, ListItem, Notice, Row, Segmented, Sheet, T, Toggle, toast, useIsWide } from '../ui/components';
 import { SEVERITY_COLOR, space, useTheme } from '../ui/theme';
 import { RecordForm } from './RecordForm';
+import { ApCsvImport } from './ApCsvImport';
 import { LocationsTree, detectLocation } from './Locations';
 import { isDesktop } from '../platform/desktop';
 
@@ -64,6 +66,11 @@ export function OverviewScreen() {
           crit += c;
           rows.push({ id: f.id, name: f.name, path: `${s.name} › ${b.name}`, points: pts.length, share: h.stats.meetsTargetShare, crit: c });
         }
+    for (const s of index.sites()) {
+      const inv = analyzeApInventory(index.siteItems('ap', s.id));
+      issues += inv.length;
+      crit += inv.filter((i) => i.severity === 'critical').length;
+    }
     return { issues, crit, rows };
   }, [index, p.settings]);
 
@@ -120,12 +127,13 @@ export function NetworkScreen() {
   const site = sites.find((s) => s.id === siteSel) ?? sites[0];
   const [kind, setKind] = useState<SiteStoreKind | 'plan' | 'notes'>('ap');
   const [edit, setEdit] = useState<{ kind: SiteStoreKind; rec?: AnyRecord } | null>(null);
+  const [importing, setImporting] = useState(false);
   if (!site) return <Page title="Network"><Empty icon="lan-disconnect" title="No sites yet" body="Add a site in Overview › Locations first." /></Page>;
   const items = kind === 'plan' || kind === 'notes' ? [] : (index.siteItems(kind, site.id) as AnyRecord[]);
   const summary = (r: AnyRecord): string => {
     switch (r.kind) {
       case 'ap':
-        return [r.status, r.model, r.mac, r.ip, r.floorId ? index.get('floor', r.floorId)?.name : 'not placed'].filter(Boolean).join(' · ');
+        return [r.status, r.model, r.ip, r.floorId ? index.get('floor', r.floorId)?.name : 'not placed', ...(r.radios ?? []).filter((x) => x.enabled !== false && x.channel != null).map((x) => `${x.band} GHz ch ${x.channelLabel ?? x.channel}${x.utilizationPct != null ? ` ${x.utilizationPct}%` : ''}`)].filter(Boolean).join(' · ');
       case 'ssid':
         return [SECURITY_LABEL[r.security], r.vlanId ? `VLAN ${r.vlanId}` : '', r.bands, r.purpose].filter(Boolean).join(' · ');
       case 'vlan':
@@ -159,11 +167,17 @@ export function NetworkScreen() {
             .map((r) => (
               <ListItem key={r.id} icon={KIND_ICON[kind] ?? 'database-outline'} title={title(r)} subtitle={summary(r)} onPress={() => setEdit({ kind, rec: r })} />
             ))}
-          <Button small icon="plus" kind="primary" title={`Add ${FORMS[kind]!.title}`} onPress={() => setEdit({ kind })} style={{ margin: space(2), alignSelf: 'flex-start' }} />
+          <Row wrap style={{ margin: space(2) }}>
+            <Button small icon="plus" kind="primary" title={`Add ${FORMS[kind]!.title}`} onPress={() => setEdit({ kind })} />
+            {kind === 'ap' ? <Button small icon="file-upload-outline" title="Import CSV" onPress={() => setImporting(true)} /> : null}
+          </Row>
         </Card>
       )}
       <Sheet visible={!!edit} onClose={() => setEdit(null)} title={edit ? `${edit.rec ? 'Edit' : 'New'} ${FORMS[edit.kind]!.title}` : ''} wide>
         {edit ? <RecordForm kind={edit.kind} record={edit.rec} siteId={site.id} onDone={() => setEdit(null)} /> : null}
+      </Sheet>
+      <Sheet visible={importing} onClose={() => setImporting(false)} title={`Import access points into ${site.name}`} wide>
+        {importing ? <ApCsvImport siteId={site.id} onDone={() => setImporting(false)} /> : null}
       </Sheet>
     </Page>
   );
@@ -233,21 +247,24 @@ export function IssuesScreen() {
   const [sev, setSev] = useState<'all' | Issue['severity']>('all');
   const all = useMemo(() => {
     const out: (Issue & { path: string })[] = [];
-    for (const s of index.sites())
+    for (const s of index.sites()) {
+      for (const i of analyzeApInventory(index.siteItems('ap', s.id))) out.push({ ...i, path: `${s.name} › AP inventory` });
       for (const b of index.buildings(s.id))
         for (const f of index.floors(b.id)) {
           const pts = index.floorPoints(f.id);
           if (!pts.length) continue;
           for (const i of analyzeFloor({ floor: f, points: pts, aps: index.siteItems('ap', s.id), ssids: index.siteItems('ssid', s.id), settings: p.settings })) out.push({ ...i, path: `${s.name} › ${b.name} › ${f.name}` });
         }
-    return out;
+    }
+    const order = { critical: 0, warning: 1, info: 2 } as const;
+    return out.sort((a, b) => order[a.severity] - order[b.severity]);
   }, [index, p.settings]);
   const list = sev === 'all' ? all : all.filter((i) => i.severity === sev);
   return (
     <Page title="Issues & recommendations">
-      <T dim>Generated automatically from your measurements and the thresholds in Settings. Tap an issue to see it on the map.</T>
+      <T dim>Generated automatically from your measurements, the AP settings in your inventory, and the thresholds in Settings. Tap an issue to see it on the map.</T>
       <Segmented small value={sev} onChange={setSev} options={[{ value: 'all', label: `All (${all.length})` }, { value: 'critical', label: `Critical (${all.filter((i) => i.severity === 'critical').length})` }, { value: 'warning', label: `Warnings (${all.filter((i) => i.severity === 'warning').length})` }, { value: 'info', label: `Info (${all.filter((i) => i.severity === 'info').length})` }]} />
-      {list.length === 0 ? <Empty icon="check-decagram" title="Nothing to report" body="Survey some points first, or everything meets your thresholds." /> : null}
+      {list.length === 0 ? <Empty icon="check-decagram" title="Nothing to report" body="Survey some points or import your AP list (Network › Access points › Import CSV) — or everything meets your thresholds." /> : null}
       {list.map((i) => (
         <Card key={i.id} style={{ gap: 4, borderLeftWidth: 4, borderLeftColor: SEVERITY_COLOR[i.severity] }}>
           <Row wrap>
@@ -258,7 +275,7 @@ export function IssuesScreen() {
           <T bold size={16}>{i.title}</T>
           <T dim>{i.detail}</T>
           <T style={{ marginTop: 2 }}>→ {i.recommendation}</T>
-          {i.floorId ? <Button small icon="map-search" title={i.pointIds.length ? `Show ${i.pointIds.length} point(s) on map` : 'Open floor'} onPress={() => nav({ view: 'floor', floorId: i.floorId!, mode: i.metric ? 'heatmap' : 'survey', metric: i.metric ?? 'rssi', highlight: i.pointIds, selectedPointId: null, surveyId: null })} style={{ alignSelf: 'flex-start', marginTop: 4 }} /> : null}
+          {i.floorId ? <Button small icon="map-search" title={i.pointIds.length ? `Show ${i.pointIds.length} point(s) on map` : 'Open floor'} onPress={() => nav({ view: 'floor', floorId: i.floorId!, mode: i.metric ? 'heatmap' : 'survey', metric: i.metric ?? 'rssi', highlight: i.pointIds, selectedPointId: null, surveyId: null })} style={{ alignSelf: 'flex-start', marginTop: 4 }} /> : i.id.startsWith('inv-') ? <Button small icon="access-point" title="Open AP inventory" onPress={() => nav({ view: 'network' })} style={{ alignSelf: 'flex-start', marginTop: 4 }} /> : null}
         </Card>
       ))}
       {all.length ? <Notice kind="info">Recommendations follow common enterprise design guidance (Cisco, HPE Aruba, Juniper Mist, Ubiquiti) — see RESEARCH.md. Validate changes with a follow-up survey and use Heatmaps › Compare.</Notice> : null}

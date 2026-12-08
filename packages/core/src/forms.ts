@@ -42,6 +42,7 @@ export const FORMS: Partial<Record<RecordKind, { title: string; plural: string; 
       { key: 'bssids', label: 'BSSIDs / prefixes', type: 'list', placeholder: 'aa:bb:cc:dd:ee:f1', help: 'One per line. A prefix like aa:bb:cc:dd:ee matches all its BSSIDs.' },
       { key: 'firmware', label: 'Firmware', type: 'text', section: 'Management' },
       { key: 'ip', label: 'Management IP', type: 'ip' },
+      { key: 'mode', label: 'Mode', type: 'text', placeholder: 'access', help: 'As reported by the controller (access, monitor, mesh…).' },
       { key: 'mountHeightM', label: 'Mount height', type: 'number', unit: 'm', section: 'Installation' },
       { key: 'mountType', label: 'Mount', type: 'select', options: opts('Ceiling', 'Wall', 'Desk', 'Above ceiling', 'Pole/outdoor') },
       { key: 'antenna', label: 'Antenna', type: 'text', placeholder: 'Internal omni' },

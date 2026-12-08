@@ -409,6 +409,12 @@ export interface RadioConfig {
   widthMHz?: number;
   txPowerDbm?: number;
   enabled?: boolean;
+  /** Channel exactly as the controller wrote it (e.g. "52+", "36E"). */
+  channelLabel?: string;
+  /** Channel utilization reported by the AP/controller (%). Not measured by LOWS. */
+  utilizationPct?: number;
+  /** Noise floor reported by the AP/controller (dBm). Not measured by LOWS. */
+  noiseDbm?: number;
 }
 
 export interface ApRecord extends RecordBase {
@@ -435,6 +441,12 @@ export interface ApRecord extends RecordBase {
   poe?: string;
   installDate?: string;
   radios?: RadioConfig[];
+  /** AP mode from the controller, e.g. "access", "monitor". */
+  mode?: string;
+  /** When radio utilization/noise were last imported from a controller export (ms). */
+  statsAt?: number;
+  /** Where those stats came from, e.g. the CSV file name. */
+  statsSource?: string;
   assetTag?: string;
   notes?: string;
 }

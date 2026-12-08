@@ -4,6 +4,13 @@ All notable changes to LOWS are documented here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- **Import access points from a controller CSV** (Network › Access points › Import CSV). Reads the columns Name, IP Address, Mode, Type and, per band, Channel, Power, Utilization and Noise, in any order; 6 GHz, MAC and Serial columns work too. A preview shows what will be added or updated first. APs are matched by name, so importing a newer export updates them without touching their placement or notes.
+- Channel width is read from controller channel notation: `52+` / `144-` = 40 MHz, `36E` = 80 MHz, `36S` = 160 MHz.
+- **AP inventory findings** in Issues and the PDF report, from the imported (controller-reported) values: 2.4 GHz channels other than 1/6/11, 40 MHz on 2.4 GHz, channel utilization ≥ 60 % (critical at ≥ 80 %), noise floor above −85 dBm, and 2.4 GHz transmit power not at least 3 dB below 5 GHz.
+- The AP list, AP CSV export and report show per-radio utilization and noise.
+
 ### Fixed
 
 - Windows: saving no longer reports an error when antivirus or the search indexer briefly locks a project file during journal compaction. The rename is retried, and compaction can never fail a save (the data was already written).

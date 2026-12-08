@@ -3,6 +3,9 @@ import type { ApRecord, FloorRecord, Id, PointRecord, ProjectRecord } from './mo
 import type { ProjectIndex } from './records';
 import { computeHeatmap, metersPerPixelFor, type HeatmapResult } from './heatmap';
 import { analyzeFloor, type Issue } from './analysis';
+import { analyzeApInventory } from './apImport';
+
+const SEV_ORDER: Record<Issue['severity'], number> = { critical: 0, warning: 1, info: 2 };
 import { metricDef, strongestRssi, type MetricId } from './metrics';
 import { BRAND, logoSvg } from './brand';
 import { SECURITY_LABEL } from './rf';
@@ -69,6 +72,8 @@ export function buildReportHtml(index: ProjectIndex, planImages: Record<Id, stri
         sections.push({ floor: f, path: `${site.name} › ${b.name} › ${f.name}`, points: pts, maps, issues });
       }
   const allIssues = sections.flatMap((s) => s.issues.map((i) => ({ ...i, path: s.path })));
+  for (const site of index.sites()) for (const i of analyzeApInventory(index.siteItems('ap', site.id))) allIssues.push({ ...i, path: `${site.name} › AP inventory` });
+  allIssues.sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity]);
   const crit = allIssues.filter((i) => i.severity === 'critical').length;
   const warn = allIssues.filter((i) => i.severity === 'warning').length;
   const totalPts = sections.reduce((s, x) => s + x.points.length, 0);
@@ -223,7 +228,7 @@ function apInventoryHtml(index: ProjectIndex, aps: ApRecord[]): string {
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((a) => {
       const f = index.get('floor', a.floorId);
-      const radios = (a.radios ?? []).map((r) => `${r.band} GHz: ch ${r.channel ?? '?'} / ${r.widthMHz ?? '?'} MHz / ${r.txPowerDbm ?? '?'} dBm${r.enabled === false ? ' (off)' : ''}`).join('<br>');
+      const radios = (a.radios ?? []).map((r) => `${r.band} GHz: ch ${r.channel ?? '?'} / ${r.widthMHz ?? '?'} MHz / ${r.txPowerDbm ?? '?'} dBm${r.utilizationPct != null ? ` · util ${r.utilizationPct} %` : ''}${r.noiseDbm != null ? ` · noise ${r.noiseDbm} dBm` : ''}${r.enabled === false ? ' (off)' : ''}`).join('<br>') + (a.statsAt ? `<br><span class="muted">util/noise from controller, ${esc(new Date(a.statsAt).toLocaleDateString())}</span>` : '');
       return `<tr><td><b>${esc(a.name)}</b><br><span class="muted">${esc(a.status)}</span></td><td>${esc([a.vendor, a.model].filter(Boolean).join(' '))}</td><td class="mono">${esc(a.mac ?? '')}<br>${esc(a.serial ?? '')}</td><td>${esc(a.ip ?? '')}<br>${esc(a.firmware ?? '')}</td><td>${esc(f?.name ?? '')}</td><td>${esc([a.switchName, a.switchPort].filter(Boolean).join(' '))}<br>${esc(a.poe ?? '')}</td><td class="small">${radios}</td></tr>`;
     })
     .join('');

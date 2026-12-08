@@ -122,6 +122,22 @@ Each finding explains *why* and *what to do*, and **Show on map** highlights the
 
 All of it appears in the report.
 
+### Importing access points from your controller
+
+**Network › Access points › Import CSV** adds or updates APs from a controller export. Choose the file, or paste the CSV text. The expected columns are:
+
+```
+Name,IP Address,Mode,Type,5GHz Channel,5GHz Power,5GHz Utilization,5GHz Noise,2.4GHz Channel,2.4GHz Power,2.4GHz Utilization,2.4GHz Noise
+```
+
+- Column order and spelling are flexible ("IP", "AP Name", "2.4 GHz channel" all work). 6 GHz columns and MAC / Serial columns are read too; anything else is ignored and listed.
+- Units in cells are fine (`15 dBm`, `38%`). Channel notation sets the width: `36` = 20 MHz, `52+` or `144-` = 40 MHz, `36E` = 80 MHz, `36S` = 160 MHz.
+- A **preview** shows how many APs are new and how many will be updated, plus any rows it could not read. Nothing is saved until you click **Import**.
+- APs are matched **by name**. Re-importing a newer export updates channels, power, utilization and noise but keeps each AP's position on the plan, BSSIDs and notes. APs not in the file are left alone. New APs are added unplaced: open a floor in **APs** mode, pick the AP under *Not placed on a map*, click **Place on map** and tap its spot.
+- APs go into the site selected at the top of the Network page.
+
+Utilization and noise are the **controller's** numbers at the time of the export (labeled as such), not LOWS measurements. They drive the "AP inventory" findings in **Issues**: overlapping 2.4 GHz channels, 40 MHz on 2.4 GHz, high utilization, elevated noise, and 2.4 GHz power set too close to 5 GHz.
+
 ## 8. Export, backup and sync
 
 - **PDF report** (choose metrics, raw appendix, network section, QR AP labels). On iOS it opens the share sheet; on Windows it opens a save dialog.
