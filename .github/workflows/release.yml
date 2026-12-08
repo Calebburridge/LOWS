@@ -1,0 +1,45 @@
+name: Release (Windows installer)
+
+# Builds the Windows installer + portable exe on a clean GitHub-hosted runner
+# and attaches them to the GitHub Release for the pushed tag (e.g. v0.1.0).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Download Electron binary
+        run: node node_modules/electron/install.js
+      - name: Build installer and portable exe
+        run: npm run dist -w @lows/desktop
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem apps/desktop/release/*.exe | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content -Encoding ascii apps/desktop/release/SHA256SUMS.txt
+          Get-Content apps/desktop/release/SHA256SUMS.txt
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LOWS ${{ github.ref_name }}
+          body_path: docs/release-notes/${{ github.ref_name }}.md
+          draft: false
+          prerelease: false
+          files: |
+            apps/desktop/release/LOWS-Setup-*.exe
+            apps/desktop/release/LOWS-Portable-*.exe
+            apps/desktop/release/SHA256SUMS.txt

@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, lint, test, bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck (core, mobile, desktop)
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests (math, data, storage, LAN server)
+        run: npm test
+      - name: Expo config check
+        working-directory: apps/mobile
+        run: npx expo-doctor
+      - name: Bundle iOS (Expo Go) and web
+        working-directory: apps/mobile
+        run: |
+          npx expo export --platform ios --output-dir dist-ios
+          npx expo export --platform web --output-dir dist-web

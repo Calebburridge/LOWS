@@ -1,0 +1,54 @@
+# dependencies
+node_modules/
+.pnp*
+
+# build output
+dist/
+build/
+!apps/desktop/build/
+out/
+release/
+web-build/
+*.tsbuildinfo
+coverage/
+
+# Expo / RN
+.expo/
+.expo-shared/
+expo-env.d.ts
+ios/
+android/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# Windows binaries
+*.exe
+*.msi
+*.dll
+*.blockmap
+*.nupkg
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# caches & editors
+.cache/
+.metro-cache/
+.eslintcache
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+npm-debug.log*
+yarn-error.log*
+
+# local Claude worktrees
+.claude/
+samples/sample-report.html
