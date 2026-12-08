@@ -27,7 +27,28 @@ function atomicWrite(path: string, data: string | Buffer) {
   } finally {
     closeSync(fd);
   }
-  renameSync(tmp, path);
+  renameWithRetry(tmp, path);
+}
+
+/**
+ * Windows briefly refuses to replace a file that antivirus or the search
+ * indexer has open (EPERM/EACCES/EBUSY). Retry for up to ~1 s, as graceful-fs does.
+ */
+function renameWithRetry(from: string, to: string) {
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (let attempt = 0; ; attempt++) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (attempt >= 10 || (code !== 'EPERM' && code !== 'EACCES' && code !== 'EBUSY')) {
+        rmSync(from, { force: true });
+        throw e;
+      }
+      Atomics.wait(pause, 0, 0, 10 * (attempt + 1));
+    }
+  }
 }
 
 interface Loaded {
@@ -126,7 +147,15 @@ export class FileStore {
       }
       for (const r of recs) l.records.set(r.id, r);
       l.lines += recs.length;
-      if (l.lines > 200 && l.lines > l.records.size * 2) this.compact(pid);
+      if (l.lines > 200 && l.lines > l.records.size * 2) {
+        // The records are already durable in the journal; compaction is only
+        // housekeeping, so a failure here must never fail the save.
+        try {
+          this.compact(pid);
+        } catch (e) {
+          console.warn(`LOWS: journal compaction postponed for ${pid}:`, (e as Error).message);
+        }
+      }
     }
   }
 

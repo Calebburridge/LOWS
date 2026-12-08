@@ -1,3 +1,4 @@
+import { createServer } from 'node:net';
 import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -61,6 +62,17 @@ describe('FileStore (append-only journal)', () => {
   });
 });
 
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const s = createServer();
+    s.once('error', reject);
+    s.listen(0, '0.0.0.0', () => {
+      const a = s.address();
+      s.close(() => (a && typeof a === 'object' ? resolve(a.port) : reject(new Error('no port'))));
+    });
+  });
+}
+
 describe('LAN server', () => {
   const root = tmp();
   const store = new FileStore(root);
@@ -75,8 +87,9 @@ describe('LAN server', () => {
     cached: false,
   };
   const server = new LanServer({ store, deviceName: 'Laptop', hostId: () => 'host', scan: async () => fakeScan, rfAvailable: () => true, onRemoteChange: (id) => changed.push(id) });
-  const port = 47000 + Math.floor(Math.random() * 700);
-  const base = `http://127.0.0.1:${port}`;
+  // Ask the OS for a free port: a fixed or random port can be taken on shared CI runners.
+  let port = 0;
+  let base = '';
   let token = '';
   const req = async (path: string, init: RequestInit = {}, auth = true) => {
     const r = await fetch(base + path, { ...init, headers: { 'Content-Type': 'application/json', ...(auth && token ? { Authorization: `Bearer ${token}` } : {}) } });
@@ -84,6 +97,8 @@ describe('LAN server', () => {
   };
 
   beforeAll(async () => {
+    port = await freePort();
+    base = `http://127.0.0.1:${port}`;
     await server.start(port);
     expect(server.running).toBe(true);
   });

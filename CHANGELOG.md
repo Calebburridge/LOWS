@@ -2,6 +2,13 @@
 
 All notable changes to LOWS are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Windows: saving no longer reports an error when antivirus or the search indexer briefly locks a project file during journal compaction. The rename is retried, and compaction can never fail a save (the data was already written).
+- Desktop tests: the LAN server test uses an OS-assigned free port, so it no longer fails when a random port is taken on CI.
+
 ## [0.1.0] — 2026-12-08
 
 First release.
