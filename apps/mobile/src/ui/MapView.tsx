@@ -82,6 +82,8 @@ export function MapView(props: MapViewProps) {
   const propsRef = useRef(props);
   propsRef.current = props;
 
+  /** true once the user pans/zooms; until then the plan re-fits on resize/rotation */
+  const userMoved = useRef(false);
   const apply = useCallback(
     (v: ViewTransform, commit = false) => {
       view.current = v;
@@ -98,6 +100,7 @@ export function MapView(props: MapViewProps) {
     if (!w || !h || !W || !H) return;
     const v = fitTransform(W, H, w, h, 12);
     fitScale.current = v.scale;
+    userMoved.current = false;
     apply(v, true);
   }, [W, H, apply]);
 
@@ -113,10 +116,17 @@ export function MapView(props: MapViewProps) {
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
-    const first = size.current.w === 0;
+    const prev = size.current;
+    if (prev.w === width && prev.h === height) return measureOrigin();
     size.current = { w: width, h: height };
     measureOrigin();
-    if (first) fit();
+    if (prev.w === 0 || !userMoved.current) fit();
+    else {
+      // keep what the user was looking at centered (e.g. iPad rotation, side panel)
+      const v = view.current;
+      apply({ ...v, tx: v.tx + (width - prev.w) / 2, ty: v.ty + (height - prev.h) / 2 }, true);
+      fitScale.current = fitTransform(W, H, width, height, 12).scale;
+    }
   };
 
   const clampScale = (s: number) => Math.min(MAX_SCALE, Math.max(fitScale.current * MIN_SCALE_FACTOR, s));
@@ -163,6 +173,7 @@ export function MapView(props: MapViewProps) {
             if (!s.pinch) s.pinch = { d0: Math.max(d, 1), img: screenToImage(mid, view.current), s0: view.current.scale };
             const scale = clampScale((s.pinch.s0 * d) / s.pinch.d0);
             s.moved = true;
+            userMoved.current = true;
             apply({ scale, tx: mid.x - s.pinch.img.x * scale, ty: mid.y - s.pinch.img.y * scale });
             return;
           }
@@ -178,6 +189,7 @@ export function MapView(props: MapViewProps) {
           const dy = p.y - s.start.y;
           if (!s.moved && Math.hypot(gs.dx, gs.dy) < 6) return;
           s.moved = true;
+          userMoved.current = true;
           apply({ ...s.startView, tx: s.startView.tx + dx, ty: s.startView.ty + dy });
         },
         onPanResponderRelease: (e) => {
@@ -219,6 +231,7 @@ export function MapView(props: MapViewProps) {
       const rect = el.getBoundingClientRect();
       const focal = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
       const factor = Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0018));
+      userMoved.current = true;
       apply(zoomAt(view.current, focal, factor, fitScale.current * MIN_SCALE_FACTOR, MAX_SCALE));
       if (commitTimer) clearTimeout(commitTimer);
       commitTimer = setTimeout(() => setZoom(view.current.scale), 120);
@@ -229,6 +242,7 @@ export function MapView(props: MapViewProps) {
 
   const zoomBy = (f: number) => {
     const { w, h } = size.current;
+    userMoved.current = true;
     apply(zoomAt(view.current, { x: w / 2, y: h / 2 }, f, fitScale.current * MIN_SCALE_FACTOR, MAX_SCALE), true);
   };
 

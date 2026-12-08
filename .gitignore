@@ -51,3 +51,4 @@ yarn-error.log*
 
 # local Claude worktrees
 .claude/
+samples/sample-report.html

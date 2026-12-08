@@ -153,7 +153,7 @@ export function PairScreen() {
           />
         ) : null}
         <Card style={{ gap: 4 }}>
-          <Field label="Laptop address" value={host} onChangeText={setHost} placeholder={`192.168.1.20:${LAN_PORT}`} keyboardType="url" help="Shown on the laptop in Export & sync › Pair an iPhone / iPad." />
+          <Field label="Laptop address" value={host} onChangeText={setHost} placeholder={`192.168.1.20:${LAN_PORT}`} keyboardType="url" help="Shown on the laptop in Export › Pair an iPhone / iPad." />
           <Field label="Pairing code" value={code} onChangeText={setCode} placeholder="123456" keyboardType="numeric" onSubmit={() => void pair()} />
           {err ? <Notice kind="danger">{err}</Notice> : null}
           {hello ? <Notice kind="success">Found {hello.deviceName} (LOWS {hello.version}){hello.rf ? ' · Wi-Fi scanning available' : ' · Wi-Fi scanning NOT available on that PC'}</Notice> : null}

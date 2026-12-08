@@ -61,6 +61,16 @@ export async function pickPlanImage(source: 'library' | 'camera' | 'file'): Prom
   return normalize(uri, size.width, size.height, doc.name);
 }
 
+/** Crop to an integer pixel rectangle (plan pixel coordinates). */
+export async function cropPlan(uri: string, mime: string, rect: { x: number; y: number; width: number; height: number }): Promise<PlanImage> {
+  const ctx = ImageManipulator.manipulate(uri);
+  ctx.crop({ originX: rect.x, originY: rect.y, width: rect.width, height: rect.height });
+  const img = await ctx.renderAsync();
+  const png = mime === 'image/png';
+  const res = await img.saveAsync({ base64: true, compress: png ? 1 : 0.9, format: png ? SaveFormat.PNG : SaveFormat.JPEG });
+  return { base64: res.base64!, mime, width: res.width, height: res.height };
+}
+
 export async function rotatePlan(uri: string, mime: string): Promise<PlanImage> {
   const ctx = ImageManipulator.manipulate(uri);
   ctx.rotate(90);

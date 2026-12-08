@@ -6,7 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSampleProject, computeHeatmap, drawSamplePlan, encodePng, ProjectIndex, renderGrid, type MetricId } from '../src';
+import { buildReportHtml, buildSampleProject, DEFAULT_REPORT_OPTIONS, computeHeatmap, drawSamplePlan, encodePng, ProjectIndex, renderGrid, type MetricId } from '../src';
 import { Raster } from '../src/raster';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -69,3 +69,13 @@ function renderGridFull(h: ReturnType<typeof computeHeatmap>) {
   return renderGrid(h.grid, h.scale, s.maxDistanceM / mpp, plan.width, { hull: convexHull(h.values), bufferPx: (s.clipBufferM ?? 2) / mpp });
 }
 import { convexHull } from '../src';
+
+// Sample PDF report source (printed to samples/sample-report.pdf by the desktop app's report pipeline).
+{
+  const idx = new ProjectIndex(file.records);
+  const planImages: Record<string, string> = {};
+  for (const [id, b] of Object.entries(file.blobs)) planImages[id] = `data:${b.mime};base64,${b.base64}`;
+  const html = buildReportHtml(idx, planImages, { ...DEFAULT_REPORT_OPTIONS, includeApLabels: true, generatedAt: Date.UTC(2026, 11, 8, 17) });
+  writeFileSync(resolve(root, 'samples/sample-report.html'), html);
+  console.log(`samples/sample-report.html (${Math.round(html.length / 1024)} KB)`);
+}

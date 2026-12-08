@@ -24,7 +24,7 @@ import { MapView, type LineOverlay } from '../../ui/MapView';
 import { useTheme } from '../../ui/theme';
 import { invalidateBlob, useBlobUri } from '../../state/useBlobUri';
 import { currentFix } from '../../measure/location';
-import { pickPlanImage, rotatePlan } from '../../platform/images';
+import { cropPlan, pickPlanImage, rotatePlan } from '../../platform/images';
 import { getStorage } from '../../platform/storage';
 import { uuid, touch, tombstone } from '@lows/core';
 import { getPrefs } from '../../state/prefs';
@@ -328,6 +328,41 @@ export function PlanMode({ d }: { d: FloorData }) {
   const [name, setName] = useState(floor.name);
   const [level, setLevel] = useState(String(floor.level));
   const { mpp, assumed } = metersPerPixelFor(floor);
+  const [crop, setCrop] = useState<{ a: Pt | null; b: Pt | null } | null>(null);
+  const cropRect = crop?.a && crop.b ? normRect(crop.a, crop.b, floor.plan!.width, floor.plan!.height) : null;
+
+  const applyCrop = async () => {
+    if (!planUri || !floor.plan || !cropRect) return;
+    const idx = projectStore.getIndex();
+    const inside = (p: Pt) => p.x >= cropRect.x && p.y >= cropRect.y && p.x <= cropRect.x + cropRect.width && p.y <= cropRect.y + cropRect.height;
+    const pts = idx.floorPoints(floor.id);
+    const aps = idx.all('ap').filter((a) => a.floorId === floor.id && a.x != null);
+    const outPts = pts.filter((p) => !inside(p)).length;
+    const outAps = aps.filter((a) => !inside({ x: a.x!, y: a.y! })).length;
+    if (outPts || outAps) return toast(`The selection would cut off ${outPts} point(s) and ${outAps} AP(s). Make the rectangle larger.`, 'error');
+    setBusy(true);
+    try {
+      const img = await cropPlan(planUri, floor.plan.mime, cropRect);
+      const id = uuid();
+      await getStorage().putBlob(id, img.mime, img.base64);
+      const sh = (p: Pt) => ({ x: p.x - cropRect.x, y: p.y - cropRect.y });
+      const dev = getPrefs().deviceId;
+      const recs = [
+        ...pts.map((p) => touch(p, sh(p), dev)),
+        ...aps.map((a) => touch(a, sh({ x: a.x!, y: a.y! }), dev)),
+        ...idx.walls(floor.id).map((wl) => touch(wl, { a: sh(wl.a), b: sh(wl.b) }, dev)),
+      ];
+      await projectStore.write(recs);
+      projectStore.update(floor, { plan: { ...floor.plan, blobId: id, width: img.width, height: img.height }, scale: floor.scale ? { ...floor.scale, a: sh(floor.scale.a), b: sh(floor.scale.b) } : undefined, anchors: floor.anchors?.map((an) => ({ ...an, px: sh(an.px) })) });
+      invalidateBlob(id);
+      setCrop(null);
+      toast('Cropped — points, APs, walls, scale and anchors kept their positions');
+    } catch (e) {
+      toast(`Crop failed: ${(e as Error).message}`, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const rotate = async () => {
     if (!planUri || !floor.plan) return;
@@ -370,10 +405,18 @@ export function PlanMode({ d }: { d: FloorData }) {
       </Card>
       <Row wrap>
         <Button small icon="rotate-right" title="Rotate 90°" busy={busy} onPress={() => void rotate()} />
+        <Button small icon="crop" title={crop ? 'Cancel crop' : 'Crop'} kind={crop ? 'primary' : 'secondary'} onPress={() => setCrop(crop ? null : { a: null, b: null })} />
         <Button small icon="image" title="Replace from Photos" onPress={() => void replacePlan(floor.id, 'library').catch((e) => toast((e as Error).message, 'error'))} />
         <Button small icon="file-image" title="Replace from file" onPress={() => void replacePlan(floor.id, 'file').catch((e) => toast((e as Error).message, 'error'))} />
       </Row>
-      <T faint size={12}>Tip: crop when importing from Photos (the system editor opens). Rotating updates every point, AP, wall, scale line and anchor automatically.</T>
+      {crop ? (
+        <Card style={{ gap: 6 }}>
+          <T bold>Crop</T>
+          <T dim size={13}>{!crop.a ? 'Tap one corner of the area to keep.' : !crop.b ? 'Now tap the opposite corner.' : `Keep ${cropRect!.width} × ${cropRect!.height} px. Tap again to start over.`}</T>
+          <Button small kind="primary" icon="check" title="Apply crop" disabled={!cropRect || cropRect.width < 50 || cropRect.height < 50} busy={busy} onPress={() => void applyCrop()} />
+        </Card>
+      ) : null}
+      <T faint size={12}>Rotating and cropping move every point, AP, wall, scale line and anchor with the plan.</T>
       <View style={{ height: 8 }} />
       <Button
         kind="danger"
@@ -389,5 +432,35 @@ export function PlanMode({ d }: { d: FloorData }) {
       />
     </>
   );
-  return <FloorLayout title={floor.name} toolbarRight={<UndoButton />} panel={panel} map={<MapView planUri={planUri} planWidth={floor.plan!.width} planHeight={floor.plan!.height} fitKey={floor.id + floor.plan!.blobId} markers={pointMarkers(d.allPoints, d.aps, settings, null, [])} aps={apMarkers(d.aps, floor.id, null)} />} />;
+  return <FloorLayout title={floor.name} toolbarRight={<UndoButton />} panel={panel} map={
+        <MapView
+          planUri={planUri}
+          planWidth={floor.plan!.width}
+          planHeight={floor.plan!.height}
+          fitKey={floor.id + floor.plan!.blobId}
+          markers={pointMarkers(d.allPoints, d.aps, settings, null, [])}
+          aps={apMarkers(d.aps, floor.id, null)}
+          lines={cropRect ? rectLines(cropRect) : []}
+          pins={crop ? [crop.a, crop.b].filter((p): p is Pt => !!p).map((p) => ({ ...p, color: '#0A84FF' })) : []}
+          onTap={crop ? (p) => setCrop(!crop.a || crop.b ? { a: p, b: null } : { ...crop, b: p }) : undefined}
+        />
+      } />;
+}
+
+function normRect(a: Pt, b: Pt, w: number, h: number) {
+  const x0 = Math.max(0, Math.round(Math.min(a.x, b.x)));
+  const y0 = Math.max(0, Math.round(Math.min(a.y, b.y)));
+  const x1 = Math.min(w, Math.round(Math.max(a.x, b.x)));
+  const y1 = Math.min(h, Math.round(Math.max(a.y, b.y)));
+  return { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) };
+}
+
+function rectLines(r: { x: number; y: number; width: number; height: number }): LineOverlay[] {
+  const c = [
+    { x: r.x, y: r.y },
+    { x: r.x + r.width, y: r.y },
+    { x: r.x + r.width, y: r.y + r.height },
+    { x: r.x, y: r.y + r.height },
+  ];
+  return c.map((p, i) => ({ a: p, b: c[(i + 1) % 4]!, color: '#0A84FF', width: 3, dashed: true }));
 }

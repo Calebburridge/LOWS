@@ -30,6 +30,15 @@ if (cmd === 'eval') {
   }
   for (const type of ['mousePressed', 'mouseReleased']) await call('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
   console.log('clicked', Math.round(x), Math.round(y));
+} else if (cmd === 'shotAt') {
+  // shotAt <w>,<h>[,light] <out.png> — emulate a device size (e.g. iPad 1180,820) and capture
+  const [w, h, scheme] = arg.split(',');
+  await call('Emulation.setDeviceMetricsOverride', { width: Number(w), height: Number(h), deviceScaleFactor: 1, mobile: Number(w) < 900 });
+  if (scheme) await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
+  await new Promise((r) => setTimeout(r, 2500));
+  const r = await call('Page.captureScreenshot', { format: 'png' });
+  writeFileSync(process.argv[4], Buffer.from(r.result.data, 'base64'));
+  console.log('saved', process.argv[4]);
 } else if (cmd === 'shot') {
   const r = await call('Page.captureScreenshot', { format: 'png' });
   writeFileSync(arg, Buffer.from(r.result.data, 'base64'));

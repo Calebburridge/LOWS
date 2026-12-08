@@ -162,7 +162,7 @@ export function ProjectsScreen() {
           )}
         </Card>
       ) : (
-        <Notice kind="info">To use an iPad as the map while this laptop measures: open a project, then Export & sync › Pair an iPhone / iPad.</Notice>
+        <Notice kind="info">To use an iPad as the map while this laptop measures: open a project, then Export › Pair an iPhone / iPad.</Notice>
       )}
 
       <Row wrap>
