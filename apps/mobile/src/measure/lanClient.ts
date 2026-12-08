@@ -36,7 +36,7 @@ async function call<T>(p: Peer, path: string, init: RequestInit = {}, timeoutMs 
     if (!res.ok) throw new Error(`${path}: HTTP ${res.status} ${await res.text().catch(() => '')}`.trim());
     return (await res.json()) as T;
   } catch (e) {
-    if (ctl.signal.aborted) throw new Error(`The laptop at ${p.host}:${p.port} did not answer. Are both devices on the same network, and is LOWS open on the laptop?`);
+    if (ctl.signal.aborted) throw new Error(`The laptop at ${p.host}:${p.port} did not answer. Are both devices on the same network, and is LOWS open on the laptop?`, { cause: e });
     throw e;
   } finally {
     clearTimeout(timer);

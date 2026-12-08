@@ -10,7 +10,7 @@ import { logoSvg, setRandomSource, uuid } from '@lows/core';
 import { getStorage } from './platform/storage';
 import { desktop } from './platform/desktop';
 import { defaultDeviceName } from './platform/device';
-import { getPrefs, loadPrefs, setPrefs } from './state/prefs';
+import { loadPrefs, setPrefs } from './state/prefs';
 import { nav, useNav, type ProjectView } from './state/nav';
 import { projectStore, useProject, useSaving } from './state/project';
 import { ConfirmHost, Icon, IconButton, T, ToastHost, useIsWide, type IconName } from './ui/components';

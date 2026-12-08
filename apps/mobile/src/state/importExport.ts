@@ -57,7 +57,9 @@ export async function importLowsText(text: string, asCopy = false): Promise<Impo
 
 async function importOne(text: string, asCopy: boolean): Promise<ImportResult> {
   const st = getStorage();
-  let { file, warnings } = parseLowsFile(text);
+  const parsed = parseLowsFile(text);
+  const { warnings } = parsed;
+  let file = parsed.file;
   const existing = (await st.listProjects()).find((p) => p.id === file.projectId);
   let mode: ImportResult['mode'] = existing ? 'merged' : 'new';
   if (existing && asCopy) {

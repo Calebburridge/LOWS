@@ -75,7 +75,7 @@ export function ApMode({ d }: { d: FloorData }) {
       const y = readings.reduce((s, it, i) => s + it.p.y * w[i]!, 0) / sw;
       return { ...h, x, y };
     });
-  }, [d.allPoints, d.aps]);
+  }, [d]);
 
   const panel = (
     <>
@@ -218,7 +218,7 @@ export function GeorefMode({ d }: { d: FloorData }) {
   const [lat, setLat] = useState('');
   const [lon, setLon] = useState('');
   const [busy, setBusy] = useState(false);
-  const anchors = floor.anchors ?? [];
+  const anchors = useMemo(() => floor.anchors ?? [], [floor.anchors]);
   const fit = useMemo(() => {
     try {
       return anchors.length >= 2 ? fitGeoref(anchors) : null;
@@ -234,7 +234,7 @@ export function GeorefMode({ d }: { d: FloorData }) {
     setLat('');
     setLon('');
   };
-  const useGps = async () => {
+  const anchorFromGps = async () => {
     setBusy(true);
     const f = await currentFix();
     setBusy(false);
@@ -252,7 +252,7 @@ export function GeorefMode({ d }: { d: FloorData }) {
       {pending ? (
         <Card style={{ gap: 6 }}>
           <T bold>New anchor at the red pin</T>
-          <Button kind="primary" icon="crosshairs-gps" title="Use my current GPS position" busy={busy} onPress={() => void useGps()} />
+          <Button kind="primary" icon="crosshairs-gps" title="Use my current GPS position" busy={busy} onPress={() => void anchorFromGps()} />
           <T faint size={12}>or enter coordinates:</T>
           <Field label="Latitude" value={lat} onChangeText={setLat} keyboardType="numbers-and-punctuation" placeholder="39.739236" />
           <Field label="Longitude" value={lon} onChangeText={setLon} keyboardType="numbers-and-punctuation" placeholder="-104.990251" />

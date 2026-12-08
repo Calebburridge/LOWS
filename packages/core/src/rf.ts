@@ -252,13 +252,11 @@ export function parseIes(ies: Uint8Array, privacyBit: boolean, band?: Band): Par
 }
 
 function decodeSsid(b: Uint8Array): string {
-  let s = '';
   try {
-    s = new TextDecoder('utf-8', { fatal: false }).decode(b);
+    return new TextDecoder('utf-8', { fatal: false }).decode(b);
   } catch {
-    s = String.fromCharCode(...b);
+    return String.fromCharCode(...b);
   }
-  return s;
 }
 
 function parseRsnAkms(b: Uint8Array): number[] {

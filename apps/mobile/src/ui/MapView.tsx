@@ -205,7 +205,6 @@ export function MapView(props: MapViewProps) {
           setZoom(view.current.scale);
         },
       }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [apply],
   );
 

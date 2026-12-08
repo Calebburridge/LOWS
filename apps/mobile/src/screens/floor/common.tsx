@@ -30,7 +30,6 @@ export function useFloorData(floorId: string) {
     const walls = floor ? index.walls(floor.id) : [];
     const settings = index.project!.settings;
     return { floor, building, site, surveys, allPoints, aps, ssids, subnets, walls, settings, index, version };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, version, floorId]);
 }
 

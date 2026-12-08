@@ -73,8 +73,8 @@ export class ImportError extends Error {
 
 /** Migrate older file versions to the current one. Each step is pure and tested. */
 export function migrate(doc: Record<string, unknown>): Record<string, unknown> {
-  let d = { ...doc };
-  let v = typeof d.version === 'number' ? d.version : 0;
+  const d = { ...doc };
+  const v = typeof d.version === 'number' ? d.version : 0;
   if (v > FILE_VERSION) throw new ImportError(`This file was made by a newer LOWS (format v${v}). Update LOWS to open it.`);
   if (v === 0) {
     // v0 (pre-release): points stored flat rssi/ssid/bssid/channel and records lacked updatedBy.
@@ -93,7 +93,6 @@ export function migrate(doc: Record<string, unknown>): Record<string, unknown> {
       return out;
     });
     d.blobs = d.blobs ?? {};
-    v = 1;
     d.version = 1;
   }
   return d;

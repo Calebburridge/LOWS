@@ -12,6 +12,7 @@
  * guide the user to ms-settings:privacy-location.
  */
 import { execFile } from 'node:child_process';
+import type * as Koffi from 'koffi';
 import {
   bandFromFrequency,
   channelFromFrequency,
@@ -68,7 +69,7 @@ function loadApi(): Api | null {
   }
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const koffi = require('koffi') as typeof import('koffi');
+    const koffi = require('koffi') as typeof Koffi;
     const wlan = koffi.load('wlanapi.dll');
     const k32 = koffi.load('kernel32.dll');
     api = {
@@ -389,7 +390,6 @@ export async function scanWifi(fresh = true): Promise<RawScan> {
   try {
     native = await nativeScan(fresh);
   } catch (e) {
-    native = null;
     loadError = (e as Error).message;
   }
   if (native && native.status.status !== 'error') return native;
