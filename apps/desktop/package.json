@@ -1,0 +1,85 @@
+{
+  "name": "@lows/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LOWS for Windows — Wi-Fi site survey with real RSSI from the Native Wifi API",
+  "license": "MIT",
+  "author": "LOWS contributors",
+  "main": "dist/main.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "build:web": "npm run export:web -w @lows/mobile && node scripts/copy-web.mjs",
+    "build:main": "node scripts/build.mjs",
+    "build": "npm run build:web && npm run build:main",
+    "dev": "npm run build && electron .",
+    "start": "electron .",
+    "dist": "npm run build && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.7",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "dependencies": {
+    "koffi": "^3.4.1"
+  },
+  "homepage": "https://github.com/Calebburridge/LOWS",
+  "build": {
+    "appId": "io.github.calebburridge.lows",
+    "productName": "LOWS",
+    "copyright": "Copyright (c) 2026 LOWS contributors (MIT)",
+    "electronDist": "../../node_modules/electron/dist",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "!dist/**/*.map",
+      "web/**/*",
+      "pdfjs/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "LOWS",
+      "artifactName": "LOWS-Setup-${version}-x64.${ext}",
+      "license": "../../LICENSE"
+    },
+    "portable": {
+      "artifactName": "LOWS-Portable-${version}-x64.${ext}"
+    },
+    "publish": null
+  }
+}

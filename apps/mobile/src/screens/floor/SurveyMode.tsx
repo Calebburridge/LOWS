@@ -240,7 +240,7 @@ export function SurveyMode({ d }: { d: FloorData }) {
       <Toggle label="Measure when placing" value={prefs.scanOnPlace} onChange={(v) => void setPrefs({ scanOnPlace: v })} />
       <Toggle label="Run active tests (latency, throughput, DNS)" value={prefs.autoRunTests} onChange={(v) => void setPrefs({ autoRunTests: v })} help="Turn off for faster RF-only points on Windows." />
       <Toggle label="Manual entry mode" value={manualMode} onChange={setManualMode} help="Each tap opens a form for RSSI/channel/BSSID you read elsewhere." />
-      <Toggle label="Use GPS" value={prefs.useGps} onChange={(v) => void setPrefs({ useGps: v })} />
+      {!desktop() ? <Toggle label="Use GPS" value={prefs.useGps} onChange={(v) => void setPrefs({ useGps: v })} /> : null}
 
       {desktop() ? (
         <Row wrap>
