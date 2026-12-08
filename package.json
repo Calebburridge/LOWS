@@ -1,7 +1,7 @@
 {
   "name": "lows",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "LOWS — Low Orbiting Wireless Scanner: Wi-Fi site survey & heatmapping for iPhone/iPad (Expo Go) and Windows",
   "license": "MIT",
   "workspaces": [

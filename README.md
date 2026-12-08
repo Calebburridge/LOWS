@@ -50,6 +50,7 @@ There is no cloud and no account. Your data stays on your devices, and they talk
   - unknown BSSIDs broadcasting your SSIDs
   - poor performance
 - **Network information store:** APs (with radios, MAC, IP, serial, mount), SSIDs, VLANs, subnets/DHCP, controllers, ISP circuits, switches, channel plan, site notes.
+- **Controller CSV import:** load your AP list (name, IP, model, and per-band channel, power, utilization and noise) from a controller export. LOWS flags overlapping 2.4 GHz channels, high utilization, elevated noise and unbalanced band power.
 - **Export:**
   - PDF report: cover, executive summary, heatmaps with legends, AP inventory, network config, findings, methodology, raw appendix, and optional QR AP labels.
   - CSV (points, BSS observations, AP inventory) and heatmap PNGs.
@@ -129,10 +130,10 @@ npm run mobile            # = npx expo start, in apps/mobile
 
 ### Windows
 
-The easiest route is to download the installer from the [v0.1.0 release](https://github.com/Calebburridge/LOWS/releases/tag/v0.1.0):
+The easiest route is to download the installer from the [latest release (v0.2.0)](https://github.com/Calebburridge/LOWS/releases/tag/v0.2.0):
 
-- **`LOWS-Setup-0.1.0-x64.exe`** installs LOWS. It's unsigned, so in SmartScreen click **More info → Run anyway**.
-- **`LOWS-Portable-0.1.0-x64.exe`** runs without installing.
+- **`LOWS-Setup-0.2.0-x64.exe`** installs LOWS. It's unsigned, so in SmartScreen click **More info → Run anyway**.
+- **`LOWS-Portable-0.2.0-x64.exe`** runs without installing.
 
 To run from source instead:
 

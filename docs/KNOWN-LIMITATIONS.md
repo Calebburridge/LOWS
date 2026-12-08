@@ -1,4 +1,4 @@
-# Known limitations (v0.1.0)
+# Known limitations (v0.2.0)
 
 These are honest limits, most of them set by the platform rather than by choice.
 
