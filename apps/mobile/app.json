@@ -1,25 +1,74 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
-    "version": "1.0.0",
-    "orientation": "portrait",
+    "name": "LOWS",
+    "slug": "lows",
+    "version": "0.1.0",
+    "description": "LOWS — Low Orbiting Wireless Scanner. Wi-Fi site surveys and heatmaps.",
+    "orientation": "default",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0B1530",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "bundleIdentifier": "io.github.calebburridge.lows",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "LOWS uses your location to detect which site or building you are surveying and to place measurement points on georeferenced floor plans.",
+        "NSCameraUsageDescription": "LOWS uses the camera to photograph floor plans and to scan the pairing QR code shown by LOWS on Windows.",
+        "NSPhotoLibraryUsageDescription": "LOWS imports floor-plan images from your photo library.",
+        "NSLocalNetworkUsageDescription": "LOWS connects to LOWS for Windows on your local network to record Wi-Fi signal strength and sync survey data.",
+        "NSBonjourServices": [
+          "_http._tcp"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B1530",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "package": "io.github.calebburridge.lows",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_WIFI_STATE",
+        "ACCESS_NETWORK_STATE",
+        "CAMERA"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "name": "LOWS",
+      "shortName": "LOWS",
+      "themeColor": "#0B1530",
+      "backgroundColor": "#0B1530",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "LOWS uses your location to detect which site or building you are surveying and to place points on georeferenced floor plans."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "LOWS uses the camera to photograph floor plans and to scan the pairing QR code shown by LOWS on Windows."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "LOWS imports floor-plan images from your photo library."
+        }
+      ]
+    ]
   }
 }

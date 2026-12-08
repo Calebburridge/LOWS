@@ -10,6 +10,7 @@ export * from './png';
 export * from './analysis';
 export * from './walk';
 export * from './sim';
+export * from './predict';
 export * from './records';
 export * from './sync';
 export * from './fileformat';
@@ -18,6 +19,9 @@ export * from './forms';
 export * from './report';
 export * from './brand';
 export * from './sample';
+export * from './raster';
+export * from './text';
 export * from './protocol';
+export * from './bridge';
 
 export const LOWS_VERSION = '0.1.0';

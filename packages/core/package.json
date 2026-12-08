@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
-    "sample": "tsx scripts/build-sample.ts"
+    "sample": "tsx scripts/build-sample.ts",
+    "icons": "tsx scripts/build-icons.ts"
   },
   "dependencies": {
     "qrcode-generator": "^1.4.4",
