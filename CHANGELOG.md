@@ -4,6 +4,8 @@ All notable changes to LOWS are documented here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-09
+
 ### Added
 
 - **Search APs** in a floor's APs panel: filter by name, IP or model across the APs on this floor and the APs not placed on any map. Picking a placed AP centers and zooms the map on it; picking an unplaced one starts placing it.

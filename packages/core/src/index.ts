@@ -25,4 +25,4 @@ export * from './text';
 export * from './protocol';
 export * from './bridge';
 
-export const LOWS_VERSION = '0.2.0';
+export const LOWS_VERSION = '0.3.0';

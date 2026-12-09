@@ -2,7 +2,7 @@
   "expo": {
     "name": "LOWS",
     "slug": "lows",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "LOWS — Low Orbiting Wireless Scanner. Wi-Fi site surveys and heatmaps.",
     "orientation": "default",
     "icon": "./assets/icon.png",

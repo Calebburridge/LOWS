@@ -156,7 +156,7 @@ export function parseLowsFile(text: string): { file: LowsFile; warnings: string[
   return { file: { ...env.data, format: FILE_FORMAT, records }, warnings };
 }
 
-export function buildLowsFile(projectId: Id, records: AnyRecord[], blobs: LowsFile['blobs'], app = 'LOWS 0.2.0', now = Date.now()): LowsFile {
+export function buildLowsFile(projectId: Id, records: AnyRecord[], blobs: LowsFile['blobs'], app = 'LOWS 0.3.0', now = Date.now()): LowsFile {
   return { format: FILE_FORMAT, version: FILE_VERSION, exportedAt: now, app, projectId, records, blobs };
 }
 

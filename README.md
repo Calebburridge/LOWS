@@ -130,10 +130,10 @@ npm run mobile            # = npx expo start, in apps/mobile
 
 ### Windows
 
-The easiest route is to download the installer from the [latest release (v0.2.0)](https://github.com/Calebburridge/LOWS/releases/tag/v0.2.0):
+The easiest route is to download the installer from the [latest release (v0.3.0)](https://github.com/Calebburridge/LOWS/releases/tag/v0.3.0):
 
-- **`LOWS-Setup-0.2.0-x64.exe`** installs LOWS. It's unsigned, so in SmartScreen click **More info → Run anyway**.
-- **`LOWS-Portable-0.2.0-x64.exe`** runs without installing.
+- **`LOWS-Setup-0.3.0-x64.exe`** installs LOWS. It's unsigned, so in SmartScreen click **More info → Run anyway**.
+- **`LOWS-Portable-0.3.0-x64.exe`** runs without installing.
 
 To run from source instead:
 

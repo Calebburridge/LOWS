@@ -1,6 +1,6 @@
 {
   "name": "@lows/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "LOWS shared core: data model, RF math, heatmap interpolation, analysis, reports, sync",
   "license": "MIT",
