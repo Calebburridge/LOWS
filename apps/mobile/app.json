@@ -68,7 +68,8 @@
         {
           "photosPermission": "LOWS imports floor-plan images from your photo library."
         }
-      ]
+      ],
+      "expo-status-bar"
     ]
   }
 }

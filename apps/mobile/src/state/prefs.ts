@@ -12,6 +12,10 @@ export interface AppPrefs {
   autoRunTests: boolean;
   useGps: boolean;
   scanOnPlace: boolean;
+  /** AP lists on a floor: name order */
+  apSort: 'az' | 'za';
+  /** AP list sections the user collapsed ('floor' | 'unplaced' | 'scans') */
+  apCollapsed: string[];
 }
 
 const DEFAULT: AppPrefs = {
@@ -24,6 +28,8 @@ const DEFAULT: AppPrefs = {
   autoRunTests: true,
   useGps: true,
   scanOnPlace: true,
+  apSort: 'az',
+  apCollapsed: [],
 };
 
 let prefs: AppPrefs = DEFAULT;

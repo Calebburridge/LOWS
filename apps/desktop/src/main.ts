@@ -19,9 +19,11 @@ import { LanServer } from './server';
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
 
-if (!app.requestSingleInstanceLock()) app.quit();
-// Separate data folder for testing (e.g. LOWS_USER_DATA=%TEMP%\lows-test)
+// Separate data folder for testing (e.g. LOWS_USER_DATA=%TEMP%\lows-test). Set before
+// taking the single-instance lock, which is per data folder, so a test copy can
+// run next to the normal app.
 if (process.env.LOWS_USER_DATA) app.setPath('userData', process.env.LOWS_USER_DATA);
+if (!app.requestSingleInstanceLock()) app.quit();
 
 const appRoot = app.getAppPath();
 const webDir = join(appRoot, 'web');
