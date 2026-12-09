@@ -54,6 +54,8 @@ export interface MapViewProps {
   onApPress?: (id: string) => void;
   /** a bump value: when it changes the view re-fits */
   fitKey?: string;
+  /** Center the view on this plan point whenever `key` changes (zooming in if needed). */
+  focus?: { x: number; y: number; key: string } | null;
   children?: ReactNode;
   accessibilityLabel?: string;
 }
@@ -240,6 +242,63 @@ export function MapView(props: MapViewProps) {
     return () => el.removeEventListener('wheel', onWheel);
   }, [apply]);
 
+  // Middle mouse button drag pans on Windows & web. react-native-web's responder
+  // only reacts to the primary button, so this never conflicts with taps or the
+  // left-button drag.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const el = container.current as unknown as HTMLElement | null;
+    if (!el || !el.addEventListener) return;
+    let drag: { x: number; y: number; v: ViewTransform } | null = null;
+    const onMove = (ev: MouseEvent) => {
+      if (!drag) return;
+      if ((ev.buttons & 4) === 0) return end();
+      ev.preventDefault();
+      userMoved.current = true;
+      apply({ ...drag.v, tx: drag.v.tx + ev.clientX - drag.x, ty: drag.v.ty + ev.clientY - drag.y });
+    };
+    const end = () => {
+      if (!drag) return;
+      drag = null;
+      el.style.cursor = '';
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      setZoom(view.current.scale);
+    };
+    const onUp = (ev: MouseEvent) => {
+      if (ev.button === 1) end();
+    };
+    const onDown = (ev: MouseEvent) => {
+      if (ev.button !== 1) return;
+      ev.preventDefault(); // no auto-scroll cursor
+      drag = { x: ev.clientX, y: ev.clientY, v: view.current };
+      el.style.cursor = 'grabbing';
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    };
+    const noAux = (ev: MouseEvent) => {
+      if (ev.button === 1) ev.preventDefault();
+    };
+    el.addEventListener('mousedown', onDown);
+    el.addEventListener('auxclick', noAux);
+    return () => {
+      end();
+      el.removeEventListener('mousedown', onDown);
+      el.removeEventListener('auxclick', noAux);
+    };
+  }, [apply]);
+
+  // Center on a requested point (e.g. an AP picked from a search)
+  const focusKey = props.focus?.key;
+  useEffect(() => {
+    const f = propsRef.current.focus;
+    const { w, h } = size.current;
+    if (!f || !w || !h) return;
+    const scale = Math.min(MAX_SCALE, Math.max(view.current.scale, fitScale.current * 2));
+    userMoved.current = true;
+    apply({ scale, tx: w / 2 - f.x * scale, ty: h / 2 - f.y * scale }, true);
+  }, [focusKey, apply]);
+
   const zoomBy = (f: number) => {
     const { w, h } = size.current;
     userMoved.current = true;
@@ -258,7 +317,7 @@ export function MapView(props: MapViewProps) {
       onLayout={onLayout}
       style={{ flex: 1, overflow: 'hidden', backgroundColor: t.mapBg }}
       accessible
-      accessibilityLabel={props.accessibilityLabel ?? 'Floor plan map. Drag to pan, pinch to zoom, tap to place.'}
+      accessibilityLabel={props.accessibilityLabel ?? 'Floor plan map. Drag (or middle-click drag) to pan, pinch or scroll to zoom, tap to place.'}
       {...responder.panHandlers}
     >
       <Animated.View

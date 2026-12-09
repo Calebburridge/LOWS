@@ -18,6 +18,14 @@ const [cmd, arg] = process.argv.slice(2);
 if (cmd === 'eval') {
   const r = await call('Runtime.evaluate', { expression: arg, awaitPromise: true, returnByValue: true });
   console.log(JSON.stringify(r.result?.result?.value ?? r.result, null, 1));
+} else if (cmd === 'mdrag') {
+  // mdrag x1,y1 x2,y2  -- drag with the middle mouse button
+  const [x1, y1] = arg.split(',').map(Number);
+  const [x2, y2] = process.argv[4].split(',').map(Number);
+  await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: x1, y: y1, button: 'middle', buttons: 4, clickCount: 1 });
+  for (let i = 1; i <= 10; i++) await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x1 + ((x2 - x1) * i) / 10, y: y1 + ((y2 - y1) * i) / 10, button: 'middle', buttons: 4 });
+  await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y2, button: 'middle', buttons: 0, clickCount: 1 });
+  console.log('middle-dragged', arg, '->', process.argv[4]);
 } else if (cmd === 'click' || cmd === 'clickLabel') {
   // click x,y  |  clickLabel "<aria-label or exact text>"
   let x, y;

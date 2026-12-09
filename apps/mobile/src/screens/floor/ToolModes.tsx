@@ -33,6 +33,8 @@ import { RecordForm } from '../RecordForm';
 
 // ---------------------------------------------------------------- APs
 
+const byName = (a: ApRecord, b: ApRecord) => a.name.localeCompare(b.name, undefined, { numeric: true });
+
 export function ApMode({ d }: { d: FloorData }) {
   const { floor, settings } = d;
   const planUri = useBlobUri(floor.plan?.blobId);
@@ -40,8 +42,21 @@ export function ApMode({ d }: { d: FloorData }) {
   const [placing, setPlacing] = useState(false);
   const [edit, setEdit] = useState<ApRecord | null>(null);
   const ap = d.aps.find((a) => a.id === selected);
-  const onFloor = d.aps.filter((a) => a.floorId === floor.id);
-  const unplaced = d.aps.filter((a) => a.floorId == null || a.x == null);
+  const [query, setQuery] = useState('');
+  const [focus, setFocus] = useState<{ x: number; y: number; key: string } | null>(null);
+  const q = query.trim().toLowerCase();
+  const matches = (a: ApRecord) => !q || a.name.toLowerCase().includes(q) || (a.ip ?? '').toLowerCase().includes(q) || (a.model ?? '').toLowerCase().includes(q);
+  const onFloorAll = d.aps.filter((a) => a.floorId === floor.id);
+  const unplacedAll = d.aps.filter((a) => a.floorId == null || a.x == null);
+  const onFloor = onFloorAll.filter(matches).sort(byName);
+  const unplaced = unplacedAll.filter(matches).sort(byName);
+  const pick = (a: ApRecord) => {
+    nav({ selectedApId: a.id });
+    if (a.floorId === floor.id && a.x != null && a.y != null) {
+      setPlacing(false);
+      setFocus({ x: a.x, y: a.y, key: `${a.id}:${Date.now()}` });
+    } else setPlacing(true);
+  };
 
   const onTap = (p: Pt) => {
     if (ap && placing) {
@@ -100,14 +115,18 @@ export function ApMode({ d }: { d: FloorData }) {
           </Row>
         </Card>
       ) : null}
-      <T size={13} dim bold>On this floor ({onFloor.length})</T>
+      {onFloorAll.length + unplacedAll.length > 0 ? (
+        <Field label="Search APs" value={query} onChangeText={setQuery} placeholder="Name, IP or model" help={q ? undefined : 'Finds APs on this floor and APs not placed on any map yet.'} />
+      ) : null}
+      {q && !onFloor.length && !unplaced.length ? <Notice kind="info">{`No APs on this floor or unplaced match “${query.trim()}”.`}</Notice> : null}
+      {!q || onFloor.length ? <T size={13} dim bold>{q ? `On this floor (${onFloor.length} of ${onFloorAll.length})` : `On this floor (${onFloor.length})`}</T> : null}
       {onFloor.map((a) => (
-        <ListItem key={a.id} icon={a.status === 'planned' ? 'access-point-plus' : 'access-point'} title={a.name} subtitle={[a.status, a.model, a.x == null ? 'not placed' : undefined].filter(Boolean).join(' · ')} selected={a.id === selected} onPress={() => nav({ selectedApId: a.id })} />
+        <ListItem key={a.id} icon={a.status === 'planned' ? 'access-point-plus' : 'access-point'} title={a.name} subtitle={[a.status, a.model, a.ip, a.x == null ? 'not placed' : undefined].filter(Boolean).join(' · ')} selected={a.id === selected} onPress={() => pick(a)} />
       ))}
       {unplaced.length ? (
         <>
-          <T size={13} dim bold>Not placed on a map ({unplaced.length})</T>
-          {unplaced.map((a) => <ListItem key={a.id} icon="access-point-off" title={a.name} subtitle={a.model} selected={a.id === selected} onPress={() => { nav({ selectedApId: a.id }); setPlacing(true); }} />)}
+          <T size={13} dim bold>{q ? `Not placed on a map (${unplaced.length} of ${unplacedAll.length})` : `Not placed on a map (${unplaced.length})`}</T>
+          {unplaced.map((a) => <ListItem key={a.id} icon="access-point-off" title={a.name} subtitle={[a.model, a.ip].filter(Boolean).join(' · ')} selected={a.id === selected} onPress={() => pick(a)} />)}
         </>
       ) : null}
       {suggestions.length ? (
@@ -134,7 +153,7 @@ export function ApMode({ d }: { d: FloorData }) {
         title={floor.name}
         toolbarRight={<UndoButton />}
         panel={panel}
-        map={<MapView planUri={planUri} planWidth={floor.plan!.width} planHeight={floor.plan!.height} fitKey={floor.id} markers={pointMarkers(d.allPoints, d.aps, settings, null, []).map((m) => ({ ...m, color: '#C5CBD8', hollow: true }))} aps={apMarkers(d.aps, floor.id, selected)} onTap={onTap} onApPress={(id) => { nav({ selectedApId: id }); setPlacing(false); }} />}
+        map={<MapView planUri={planUri} planWidth={floor.plan!.width} planHeight={floor.plan!.height} fitKey={floor.id} focus={focus} markers={pointMarkers(d.allPoints, d.aps, settings, null, []).map((m) => ({ ...m, color: '#C5CBD8', hollow: true }))} aps={apMarkers(d.aps, floor.id, selected)} onTap={onTap} onApPress={(id) => { nav({ selectedApId: id }); setPlacing(false); }} />}
       />
       <Sheet visible={!!edit} onClose={() => setEdit(null)} title={edit?.name ?? 'AP'} wide>
         {edit ? <RecordForm kind="ap" record={edit} siteId={d.site.id} onDone={() => setEdit(null)} /> : null}

@@ -2,6 +2,17 @@
 
 All notable changes to LOWS are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Search APs** in a floor's APs panel: filter by name, IP or model across the APs on this floor and the APs not placed on any map. Picking a placed AP centers and zooms the map on it; picking an unplaced one starts placing it.
+- **Middle mouse button drag pans the map** on Windows, in every floor mode. It never places a point or AP.
+
+### Changed
+
+- The Windows app's test data folder (`LOWS_USER_DATA`) is applied before the single-instance check, so a test copy can run next to the normal app.
+
 ## [0.2.0] — 2026-12-08
 
 ### Added
