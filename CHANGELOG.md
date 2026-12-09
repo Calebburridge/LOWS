@@ -12,6 +12,7 @@ All notable changes to LOWS are documented here. The format follows [Keep a Chan
 
 ### Changed
 
+- Expo SDK 58 patch updates (expo 58.1.2, react-native 0.88.2, expo-file-system 58.0.17, expo-status-bar 58.0.6, @expo/metro-runtime 58.0.19), as now required by `expo-doctor`.
 - The Windows app's test data folder (`LOWS_USER_DATA`) is applied before the single-instance check, so a test copy can run next to the normal app.
 
 ## [0.2.0] — 2026-12-08
