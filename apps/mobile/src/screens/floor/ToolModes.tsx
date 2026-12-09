@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   apGroupKey,
   apsHeard,
@@ -19,7 +19,7 @@ import {
 } from '@lows/core';
 import { projectStore } from '../../state/project';
 import { nav, useNav } from '../../state/nav';
-import { Badge, Button, Card, Field, ListItem, Notice, Row, Segmented, Sheet, T, confirm, toast } from '../../ui/components';
+import { Badge, Button, Card, Field, Icon, ListItem, Notice, Row, Segmented, Sheet, T, confirm, toast } from '../../ui/components';
 import { MapView, type LineOverlay } from '../../ui/MapView';
 import { useTheme } from '../../ui/theme';
 import { invalidateBlob, useBlobUri } from '../../state/useBlobUri';
@@ -27,13 +27,31 @@ import { currentFix } from '../../measure/location';
 import { cropPlan, pickPlanImage, rotatePlan } from '../../platform/images';
 import { getStorage } from '../../platform/storage';
 import { uuid, touch, tombstone } from '@lows/core';
-import { getPrefs } from '../../state/prefs';
+import { getPrefs, setPrefs, useAppPrefs } from '../../state/prefs';
 import { FloorLayout, UndoButton, apMarkers, pointMarkers, type FloorData } from './common';
 import { RecordForm } from '../RecordForm';
 
 // ---------------------------------------------------------------- APs
 
 const byName = (a: ApRecord, b: ApRecord) => a.name.localeCompare(b.name, undefined, { numeric: true });
+
+/** Collapsible list heading: chevron, title and count. */
+function SectionHeader({ title, count, open, onToggle, searching }: { title: string; count: string; open: boolean; onToggle: () => void; searching?: boolean }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      onPress={onToggle}
+      disabled={searching}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={`${open ? 'Collapse' : 'Expand'} ${title}`}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}
+    >
+      <Icon name={open ? 'chevron-down' : 'chevron-right'} size={18} color={t.textDim} />
+      <T size={13} dim bold>{`${title} (${count})`}</T>
+    </Pressable>
+  );
+}
 
 export function ApMode({ d }: { d: FloorData }) {
   const { floor, settings } = d;
@@ -48,8 +66,14 @@ export function ApMode({ d }: { d: FloorData }) {
   const matches = (a: ApRecord) => !q || a.name.toLowerCase().includes(q) || (a.ip ?? '').toLowerCase().includes(q) || (a.model ?? '').toLowerCase().includes(q);
   const onFloorAll = d.aps.filter((a) => a.floorId === floor.id);
   const unplacedAll = d.aps.filter((a) => a.floorId == null || a.x == null);
-  const onFloor = onFloorAll.filter(matches).sort(byName);
-  const unplaced = unplacedAll.filter(matches).sort(byName);
+  const apSort = useAppPrefs((p) => p.apSort);
+  const apCollapsed = useAppPrefs((p) => p.apCollapsed);
+  const order = (a: ApRecord, b: ApRecord) => (apSort === 'za' ? -byName(a, b) : byName(a, b));
+  const onFloor = onFloorAll.filter(matches).sort(order);
+  const unplaced = unplacedAll.filter(matches).sort(order);
+  // While searching, every section with matches is shown even if collapsed.
+  const isOpen = (id: string) => !!q || !apCollapsed.includes(id);
+  const toggle = (id: string) => void setPrefs({ apCollapsed: apCollapsed.includes(id) ? apCollapsed.filter((x) => x !== id) : [...apCollapsed, id] });
   const pick = (a: ApRecord) => {
     nav({ selectedApId: a.id });
     if (a.floorId === floor.id && a.x != null && a.y != null) {
@@ -116,24 +140,27 @@ export function ApMode({ d }: { d: FloorData }) {
         </Card>
       ) : null}
       {onFloorAll.length + unplacedAll.length > 0 ? (
-        <Field label="Search APs" value={query} onChangeText={setQuery} placeholder="Name, IP or model" help={q ? undefined : 'Finds APs on this floor and APs not placed on any map yet.'} />
+        <>
+          <Field label="Search APs" value={query} onChangeText={setQuery} placeholder="Name, IP or model" help={q ? undefined : 'Finds APs on this floor and APs not placed on any map yet.'} />
+          <Segmented small label="Sort by name" value={apSort} onChange={(v) => void setPrefs({ apSort: v })} options={[{ value: 'az', label: 'A → Z', icon: 'sort-alphabetical-ascending' }, { value: 'za', label: 'Z → A', icon: 'sort-alphabetical-descending' }]} />
+        </>
       ) : null}
       {q && !onFloor.length && !unplaced.length ? <Notice kind="info">{`No APs on this floor or unplaced match “${query.trim()}”.`}</Notice> : null}
-      {!q || onFloor.length ? <T size={13} dim bold>{q ? `On this floor (${onFloor.length} of ${onFloorAll.length})` : `On this floor (${onFloor.length})`}</T> : null}
-      {onFloor.map((a) => (
+      {!q || onFloor.length ? <SectionHeader title="On this floor" count={q ? `${onFloor.length} of ${onFloorAll.length}` : String(onFloor.length)} open={isOpen('floor')} onToggle={() => toggle('floor')} searching={!!q} /> : null}
+      {isOpen('floor') && onFloor.map((a) => (
         <ListItem key={a.id} icon={a.status === 'planned' ? 'access-point-plus' : 'access-point'} title={a.name} subtitle={[a.status, a.model, a.ip, a.x == null ? 'not placed' : undefined].filter(Boolean).join(' · ')} selected={a.id === selected} onPress={() => pick(a)} />
       ))}
       {unplaced.length ? (
         <>
-          <T size={13} dim bold>{q ? `Not placed on a map (${unplaced.length} of ${unplacedAll.length})` : `Not placed on a map (${unplaced.length})`}</T>
-          {unplaced.map((a) => <ListItem key={a.id} icon="access-point-off" title={a.name} subtitle={[a.model, a.ip].filter(Boolean).join(' · ')} selected={a.id === selected} onPress={() => pick(a)} />)}
+          <SectionHeader title="Not placed on a map" count={q ? `${unplaced.length} of ${unplacedAll.length}` : String(unplaced.length)} open={isOpen('unplaced')} onToggle={() => toggle('unplaced')} searching={!!q} />
+          {isOpen('unplaced') && unplaced.map((a) => <ListItem key={a.id} icon="access-point-off" title={a.name} subtitle={[a.model, a.ip].filter(Boolean).join(' · ')} selected={a.id === selected} onPress={() => pick(a)} />)}
         </>
       ) : null}
       {suggestions.length ? (
         <>
-          <T size={13} dim bold>Detected in scans, not in inventory</T>
-          <T faint size={12}>Estimated location = weighted centroid of the 3 strongest readings. Check it on site.</T>
-          {suggestions.slice(0, 12).map((s) => (
+          <SectionHeader title="Detected in scans, not in inventory" count={String(Math.min(suggestions.length, 12))} open={!apCollapsed.includes('scans')} onToggle={() => toggle('scans')} />
+          {!apCollapsed.includes('scans') ? <T faint size={12}>Estimated location = weighted centroid of the 3 strongest readings. Check it on site.</T> : null}
+          {!apCollapsed.includes('scans') && suggestions.slice(0, 12).map((s) => (
             <ListItem
               key={s.key}
               icon="radar"

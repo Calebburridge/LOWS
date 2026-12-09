@@ -7,6 +7,7 @@ All notable changes to LOWS are documented here. The format follows [Keep a Chan
 ### Added
 
 - **Search APs** in a floor's APs panel: filter by name, IP or model across the APs on this floor and the APs not placed on any map. Picking a placed AP centers and zooms the map on it; picking an unplaced one starts placing it.
+- **Sort and collapse AP lists** in a floor's APs panel: A → Z or Z → A by name, and collapsible *On this floor*, *Not placed on a map* and *Detected in scans* sections. Both settings are remembered on the device.
 - **Middle mouse button drag pans the map** on Windows, in every floor mode. It never places a point or AP.
 
 ### Changed

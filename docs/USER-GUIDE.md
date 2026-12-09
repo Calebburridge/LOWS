@@ -37,6 +37,7 @@ Everything saves automatically. The check-mark in the header turns into a disk i
 5. **GPS** (optional): add 2–3 anchors far apart, either by standing there and tapping **Use my current GPS position** or by typing coordinates from a map. LOWS then shows your GPS dot and accuracy circle on the plan. You never *have* to use GPS.
 6. **APs** (optional but recommended): place installed APs (and planned ones for the simulator). You can import BSSIDs from what was heard: LOWS suggests APs from scan results and estimates where they are from the strongest readings.
    - **Search APs** (top of the APs panel) filters by name, IP or model across the APs on this floor and the ones not placed on any map yet. Click a placed AP to center the map on it; click an unplaced one, then tap the map to place it.
+   - **Sort by name** switches the lists between A → Z and Z → A. Click a list heading (*On this floor*, *Not placed on a map*, *Detected in scans*) to collapse or expand it. Both choices are remembered; while you search, matches are shown even in collapsed lists.
 
 ## 4. Measuring
 
